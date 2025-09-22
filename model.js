@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
-const short = require('short-uuid');
+const bcrypt = require('bcrypt');
+const saltRounds = 10;
 
 const userSchema = new mongoose.Schema({
     name: {
@@ -11,11 +12,33 @@ const userSchema = new mongoose.Schema({
         required: true,
         unique: true
     },
-    age: {
-        type: Number,
+    password:{
+        type: String,
         required: true
+    },
+    role:{
+        type: String,
+        enum: ['admin', 'user', 'owner'],
+        default: 'user'
     }
 }, { timestamps: true });
+
+
+userSchema.pre("save", async function (next) {
+  if (!this.isModified("password")) return next();
+
+  try {
+    const salt = await bcrypt.genSalt(10);
+    this.password = await bcrypt.hash(this.password, salt);
+    next();
+  } catch (err) {
+    next(err);
+  }
+})
+
+
+
+
 
 
 
